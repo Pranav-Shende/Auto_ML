@@ -1,0 +1,7 @@
+ml_env/
+.venv/
+__pycache__/
+*.pyc
+tempCodeRunnerFile.py
+.ipynb_checkpoints
+*.pkl
