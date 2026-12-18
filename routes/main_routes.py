@@ -1,28 +1,19 @@
 from flask import Blueprint, render_template
+from utils.file_utils import load_all_datasets
 
 main_bp = Blueprint("main", __name__)
 
 
 @main_bp.route("/")
 def dashboard():
-    # Placeholder stats until we wire up instance/ metadata tracking
+    datasets = load_all_datasets()
     stats = {
         "total_experiments": 0,
         "models_trained": 0,
         "best_score": "—",
-        "datasets_uploaded": 0,
+        "datasets_uploaded": len(datasets),
     }
     return render_template("dashboard.html", stats=stats, active_page="dashboard")
-
-
-@main_bp.route("/upload")
-def upload():
-    return render_template("upload.html", active_page="upload")
-
-
-@main_bp.route("/dataset")
-def dataset_overview():
-    return render_template("dataset_overview.html", active_page="dataset")
 
 
 @main_bp.route("/training")
