@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Dataset Overview — AutoML Studio{% endblock %}
+
+{% block content %}
+{% if not metadata %}
+    <div class="card stat-card p-5 text-center">
+        <i class="bi bi-table text-muted fs-1 mb-3"></i>
+        <h5>No dataset uploaded yet</h5>
+        <p class="text-muted">Upload a CSV file to preview its schema and sample rows.</p>
+        <div>
+            <a href="{{ url_for('upload.upload') }}" class="btn btn-primary">Upload Dataset</a>
+        </div>
+    </div>
+{% else %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">{{ metadata.filename }}</h2>
+            <p class="text-muted mb-0">ID: <code>{{ metadata.dataset_id }}</code> · Uploaded {{ metadata.uploaded_at }}</p>
+        </div>
+        <a href="{{ url_for('upload.upload') }}" class="btn btn-outline-primary">
+            <i class="bi bi-plus-lg me-1"></i>Upload Another
+        </a>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card p-3">
+                <div class="text-muted small">Rows</div>
+                <div class="fs-4 fw-bold">{{ "{:,}".format(metadata.rows) }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3">
+                <div class="text-muted small">Columns</div>
+                <div class="fs-4 fw-bold">{{ metadata.columns }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3">
+                <div class="text-muted small">File Size</div>
+                <div class="fs-4 fw-bold">{{ metadata.size_mb }} MB</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card stat-card p-3">
+                <div class="text-muted small">Next Step</div>
+                <div class="mt-1">
+                    <a href="{{ url_for('main.training') }}" class="btn btn-sm btn-success">Select Target & Train</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Column Schema -->
+    <div class="card stat-card p-4 mb-4">
+        <h5 class="fw-semibold mb-3">Column Summary</h5>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Column</th>
+                        <th>Type</th>
+                        <th>Missing</th>
+                        <th>Unique Values</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for col in schema_info %}
+                    <tr>
+                        <td class="fw-medium">{{ col.name }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ col.dtype }}</span></td>
+                        <td>
+                            {% if col.missing > 0 %}
+                                <span class="text-danger fw-medium">{{ col.missing }} ({{ col.missing_pct }}%)</span>
+                            {% else %}
+                                <span class="text-success">0</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ col.unique }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Sample Rows -->
+    <div class="card stat-card p-4">
+        <h5 class="fw-semibold mb-3">Sample Records (First 15 Rows)</h5>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        {% for col in columns %}
+                            <th>{{ col }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in preview_rows %}
+                    <tr>
+                        {% for col in columns %}
+                            <td>{{ row[col] }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

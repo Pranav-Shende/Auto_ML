@@ -70,12 +70,12 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if active_page == 'upload' %}active{% endif %}" href="{{ url_for('main.upload') }}">
+                   <a class="nav-link {% if active_page == 'upload' %}active{% endif %}"href="{{ url_for('upload.upload') }}">
                         <i class="bi bi-cloud-upload"></i> Upload Dataset
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if active_page == 'dataset' %}active{% endif %}" href="{{ url_for('main.dataset_overview') }}">
+                    <a class="nav-link {% if active_page == 'dataset' %}active{% endif %}" href="{{ url_for('upload.dataset_index') }}">
                         <i class="bi bi-table"></i> Dataset Overview
                     </a>
                 </li>
