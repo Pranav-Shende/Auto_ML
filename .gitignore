@@ -5,5 +5,12 @@ __pycache__/
 tempCodeRunnerFile.py
 .ipynb_checkpoints
 *.pkl
-uploads/
-instance/
+
+uploads/*
+!uploads/.gitkeep
+
+saved_models/*
+!saved_models/.gitkeep
+
+instance/*
+!instance/.gitkeep

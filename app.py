@@ -2,6 +2,7 @@ from flask import Flask
 from config import Config
 from routes.main_routes import main_bp
 from routes.upload_routes import upload_bp
+from routes.training_routes import training_bp
 
 
 def create_app(config_class=Config):
@@ -11,6 +12,7 @@ def create_app(config_class=Config):
     # Register blueprints
     app.register_blueprint(main_bp)
     app.register_blueprint(upload_bp)
+    app.register_blueprint(training_bp)
     
     # Error handlers for clean UX
     @app.errorhandler(413)
