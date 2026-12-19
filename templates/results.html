@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard — AutoML Studio{% endblock %}
+
+{% block content %}
+{% if not exp %}
+    <div class="card stat-card p-5 text-center">
+        <i class="bi bi-trophy text-muted fs-1 mb-3"></i>
+        <h5>No experiments yet</h5>
+        <p class="text-muted">Train a model on your dataset to compare results here.</p>
+        <div>
+            <a href="{{ url_for('training.training') }}" class="btn btn-primary">Train Models</a>
+        </div>
+    </div>
+{% else %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Model Leaderboard</h2>
+            <p class="text-muted mb-0">
+                {{ exp.dataset_name }} · Target: <code>{{ exp.target_col }}</code> ·
+                <span class="badge bg-primary text-capitalize">{{ exp.task_type }}</span>
+            </p>
+        </div>
+        <a href="{{ url_for('training.training', dataset_id=exp.dataset_id) }}" class="btn btn-outline-primary">
+            <i class="bi bi-arrow-repeat me-1"></i>New Experiment
+        </a>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card stat-card p-3">
+                <div class="text-muted small">Best Model</div>
+                <div class="fs-5 fw-bold text-success mt-1">{{ exp.best_model_name }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card p-3">
+                <div class="text-muted small">Best {{ exp.primary_metric | upper }}</div>
+                <div class="fs-4 fw-bold mt-1">{{ exp.best_score }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card p-3">
+                <div class="text-muted small">Models Compared</div>
+                <div class="fs-4 fw-bold mt-1">{{ exp.leaderboard | length }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card stat-card p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Rank</th>
+                        <th>Model</th>
+                        <th>CV Score</th>
+                        {% if exp.task_type == 'classification' %}
+                            <th>Accuracy</th>
+                            <th>Precision</th>
+                            <th>Recall</th>
+                            <th>F1 Score</th>
+                        {% else %}
+                            <th>R²</th>
+                            <th>MAE</th>
+                            <th>RMSE</th>
+                        {% endif %}
+                        <th>Train Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in exp.leaderboard %}
+                    <tr {% if row.rank == 1 %}class="table-success"{% endif %}>
+                        <td class="fw-bold">#{{ row.rank }}</td>
+                        <td class="fw-semibold">{{ row.model_name }}</td>
+                        <td>{{ row.cv_score }}</td>
+                        {% if exp.task_type == 'classification' %}
+                            <td>{{ row.accuracy }}</td>
+                            <td>{{ row.precision }}</td>
+                            <td>{{ row.recall }}</td>
+                            <td class="fw-bold">{{ row.f1 }}</td>
+                        {% else %}
+                            <td class="fw-bold">{{ row.r2 }}</td>
+                            <td>{{ row.mae }}</td>
+                            <td>{{ row.rmse }}</td>
+                        {% endif %}
+                        <td class="text-muted">{{ row.train_time }}s</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

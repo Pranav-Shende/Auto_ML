@@ -80,12 +80,12 @@
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if active_page == 'training' %}active{% endif %}" href="{{ url_for('main.training') }}">
+                    <a class="nav-link {% if active_page == 'training' %}active{% endif %}" href="{{ url_for('training.training') }}">
                         <i class="bi bi-sliders"></i> Train Models
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link {% if active_page == 'results' %}active{% endif %}" href="{{ url_for('main.results') }}">
+                    <a class="nav-link {% if active_page == 'results' %}active{% endif %}" href="{{ url_for('training.results') }}">
                         <i class="bi bi-trophy"></i> Leaderboard
                     </a>
                 </li>

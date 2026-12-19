@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Train Models — AutoML Studio{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h2 class="fw-bold mb-1">Train Models</h2>
+    <p class="text-muted mb-0">Dataset: <strong>{{ metadata.filename }}</strong> ({{ "{:,}".format(metadata.rows) }} rows × {{ metadata.columns }} columns)</p>
+</div>
+
+<div class="card stat-card p-4" style="max-width: 680px;">
+    <form method="POST">
+        <input type="hidden" name="dataset_id" value="{{ metadata.dataset_id }}">
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Target Column (what you want to predict)</label>
+            <select name="target_col" class="form-select" required>
+                {% for col in columns %}
+                    <option value="{{ col }}">{{ col }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Task Type</label>
+            <select name="task_override" class="form-select">
+                <option value="auto" selected>Auto-detect (Recommended)</option>
+                <option value="classification">Classification</option>
+                <option value="regression">Regression</option>
+            </select>
+            <div class="form-text">Leave on Auto-detect unless you need to override numeric class labels.</div>
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold">Training Mode</label>
+            <select name="mode" class="form-select">
+                <option value="standard" selected>Standard (All supported models)</option>
+                <option value="quick">Quick (3 core models, faster)</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-play-fill me-1"></i>Start Training Experiment
+        </button>
+    </form>
+</div>
+{% endblock %}
