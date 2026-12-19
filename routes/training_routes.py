@@ -1,0 +1,115 @@
+import json
+import uuid
+from datetime import datetime
+from pathlib import Path
+import joblib
+import pandas as pd
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
+
+from utils.file_utils import get_dataset_metadata, load_all_datasets
+from ml_engine.task_detector import detect_task
+from ml_engine.trainer import train_and_compare
+
+training_bp = Blueprint("training", __name__)
+
+
+def _experiments_path() -> Path:
+    return current_app.config["INSTANCE_FOLDER"] / "experiments.json"
+
+
+def load_all_experiments() -> dict:
+    path = _experiments_path()
+    if not path.exists():
+        return {}
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_experiment(exp_id: str, data: dict) -> None:
+    experiments = load_all_experiments()
+    experiments[exp_id] = data
+    with open(_experiments_path(), "w", encoding="utf-8") as f:
+        json.dump(experiments, f, indent=2)
+
+
+@training_bp.route("/training", methods=["GET", "POST"])
+def training():
+    datasets = load_all_datasets()
+    if not datasets:
+        flash("Please upload a dataset before training models.", "warning")
+        return redirect(url_for("upload.upload"))
+
+    dataset_id = request.values.get("dataset_id") or list(datasets.keys())[-1]
+    metadata = get_dataset_metadata(dataset_id)
+    if not metadata:
+        flash("Selected dataset not found.", "warning")
+        return redirect(url_for("upload.upload"))
+
+    df = pd.read_csv(Path(metadata["filepath"]))
+    columns = df.columns.tolist()
+
+    if request.method == "POST":
+        target_col = request.form.get("target_col")
+        mode = request.form.get("mode", "standard")
+        task_override = request.form.get("task_override", "auto")
+
+        if not target_col or target_col not in columns:
+            flash("Please select a valid target column.", "danger")
+            return redirect(request.url)
+
+        detected = detect_task(df, target_col)
+        task_type = detected["task_type"] if task_override == "auto" else task_override
+
+        try:
+            output = train_and_compare(df, target_col, task_type, mode=mode)
+        except Exception as exc:
+            flash(f"Training failed: {exc}", "danger")
+            return redirect(request.url)
+
+        exp_id = f"exp_{uuid.uuid4().hex[:8]}"
+        model_path = current_app.config["SAVED_MODELS_FOLDER"] / f"{exp_id}.joblib"
+        joblib.dump(output["best_pipeline"], model_path)
+
+        exp_record = {
+            "exp_id": exp_id,
+            "dataset_id": dataset_id,
+            "dataset_name": metadata["filename"],
+            "target_col": target_col,
+            "task_type": output["task_type"],
+            "primary_metric": output["primary_metric"],
+            "mode": output["mode"],
+            "rows_used": output["rows_used"],
+            "feature_columns": output["feature_columns"],
+            "best_model_name": output["best_model_name"],
+            "best_score": output["best_score"],
+            "model_path": str(model_path),
+            "leaderboard": output["leaderboard"],
+            "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        }
+        save_experiment(exp_id, exp_record)
+        flash(f"Completed {len(output['leaderboard'])} models! Best: {output['best_model_name']}.", "success")
+        return redirect(url_for("training.results", exp_id=exp_id))
+
+    return render_template(
+        "training.html",
+        metadata=metadata,
+        datasets=datasets,
+        columns=columns,
+        active_page="training",
+    )
+
+
+@training_bp.route("/results")
+@training_bp.route("/results/<exp_id>")
+def results(exp_id: str | None = None):
+    experiments = load_all_experiments()
+    if not experiments:
+        return render_template("results.html", exp=None, active_page="results")
+
+    selected_id = exp_id or list(experiments.keys())[-1]
+    exp = experiments.get(selected_id)
+    if not exp:
+        flash("Experiment not found.", "warning")
+        return redirect(url_for("training.results"))
+
+    return render_template("results.html", exp=exp, active_page="results")
