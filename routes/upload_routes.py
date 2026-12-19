@@ -1,5 +1,6 @@
 import pandas as pd
 from pathlib import Path
+from ml_engine.data_analyzer import analyze_dataset
 from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from utils.file_utils import (
     build_metadata,
@@ -65,26 +66,40 @@ def dataset_overview(dataset_id: str):
         flash("Dataset not found.", "warning")
         return redirect(url_for("upload.upload"))
 
+    # df = pd.read_csv(Path(metadata["filepath"]))
+    # preview_rows = df.head(15).to_dict(orient="records")
+    # columns = df.columns.tolist()
+
+    # schema_info = [
+    #     {
+    #         "name": col,
+    #         "dtype": str(df[col].dtype),
+    #         "missing": int(df[col].isna().sum()),
+    #         "missing_pct": round(df[col].isna().mean() * 100, 1),
+    #         "unique": int(df[col].nunique(dropna=True)),
+    #     }
+    #     for col in columns
+    # ]
+
+    # return render_template(
+    #     "dataset_overview.html",
+    #     metadata=metadata,
+    #     columns=columns,
+    #     preview_rows=preview_rows,
+    #     schema_info=schema_info,
+    #     active_page="dataset",
+    # )
+
     df = pd.read_csv(Path(metadata["filepath"]))
     preview_rows = df.head(15).to_dict(orient="records")
     columns = df.columns.tolist()
-
-    schema_info = [
-        {
-            "name": col,
-            "dtype": str(df[col].dtype),
-            "missing": int(df[col].isna().sum()),
-            "missing_pct": round(df[col].isna().mean() * 100, 1),
-            "unique": int(df[col].nunique(dropna=True)),
-        }
-        for col in columns
-    ]
+    analysis = analyze_dataset(df)
 
     return render_template(
         "dataset_overview.html",
         metadata=metadata,
         columns=columns,
         preview_rows=preview_rows,
-        schema_info=schema_info,
+        analysis=analysis,
         active_page="dataset",
     )
