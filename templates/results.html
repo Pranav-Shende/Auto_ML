@@ -53,7 +53,7 @@
         </div>
     </div>
 
-    <form method="POST" action="{{ url_for('training.optimize', exp_id=exp.exp_id) }}" class="d-flex align-items-center gap-2 mb-3">
+    <form method="POST" action="{{ url_for('training.optimize', exp_id=exp.exp_id) }}" data-loading="tuning" class="d-flex align-items-center gap-2 mb-3">
     <select name="model_name" class="form-select form-select-sm" style="max-width: 240px;">
         {% for row in exp.leaderboard %}
             {% if "(Tuned)" not in row.model_name %}

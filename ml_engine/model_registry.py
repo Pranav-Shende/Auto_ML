@@ -9,6 +9,7 @@ from sklearn.ensemble import (
     HistGradientBoostingRegressor,
 )
 from sklearn.neighbors import KNeighborsClassifier
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.svm import SVC
 
 
@@ -25,7 +26,7 @@ def get_models(task_type: str, mode: str = "standard") -> dict:
                 "Extra Trees": ExtraTreesClassifier(n_estimators=100, random_state=42),
                 "HistGradientBoosting": HistGradientBoostingClassifier(random_state=42),
                 "KNN": KNeighborsClassifier(),
-                "SVM": SVC(probability=True, random_state=42),
+                "SVM": CalibratedClassifierCV(SVC(random_state=42), ensemble=False),
             })
         return models
 

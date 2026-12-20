@@ -37,6 +37,11 @@ PARAM_GRIDS = {
     "Ridge": {
         "model__alpha": [0.01, 0.1, 1.0, 10.0, 100.0],
     },
+    "SVM": {
+        "model__estimator__C": [0.1, 1.0, 10.0, 100.0],
+        "model__estimator__kernel": ["rbf", "linear"],
+        "model__estimator__gamma": ["scale", "auto"],
+    },
 }
 
 
