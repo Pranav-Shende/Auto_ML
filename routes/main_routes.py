@@ -20,6 +20,3 @@ def dashboard():
     return render_template("dashboard.html", stats=stats, active_page="dashboard")
 
 
-@main_bp.route("/predict")
-def predict():
-    return render_template("prediction.html", active_page="predict")

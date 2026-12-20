@@ -9,6 +9,7 @@ from flask import Blueprint, current_app, flash, redirect, render_template, requ
 from utils.file_utils import get_dataset_metadata, load_all_datasets
 from ml_engine.task_detector import detect_task
 from ml_engine.trainer import train_and_compare
+from ml_engine.optimizer import tune_model, PARAM_GRIDS
 
 training_bp = Blueprint("training", __name__)
 
@@ -113,3 +114,45 @@ def results(exp_id: str | None = None):
         return redirect(url_for("training.results"))
 
     return render_template("results.html", exp=exp, active_page="results")
+
+
+
+@training_bp.route("/optimize/<exp_id>", methods=["POST"])
+def optimize(exp_id: str):
+    experiments = load_all_experiments()
+    exp = experiments.get(exp_id)
+    if not exp:
+        flash("Experiment not found.", "warning")
+        return redirect(url_for("training.results"))
+
+    model_name = request.form.get("model_name", exp["best_model_name"])
+    metadata = get_dataset_metadata(exp["dataset_id"])
+    df = pd.read_csv(Path(metadata["filepath"]))
+
+    try:
+        tuned = tune_model(df, exp["target_col"], exp["task_type"], model_name, n_iter=10)
+    except Exception as exc:
+        flash(f"Optimization failed: {exc}", "danger")
+        return redirect(url_for("training.results", exp_id=exp_id))
+
+    # Append tuned result and re-sort leaderboard
+    primary = exp["primary_metric"]
+    exp["leaderboard"].append({
+        "model_name": tuned["model_name"],
+        "cv_score": tuned["cv_score"],
+        "train_time": tuned["train_time"],
+        **{k: v for k, v in tuned.items() if k in ("accuracy", "precision", "recall", "f1", "r2", "mae", "rmse", "mse")},
+    })
+    exp["leaderboard"].sort(key=lambda r: r[primary], reverse=True)
+    for idx, row in enumerate(exp["leaderboard"], start=1):
+        row["rank"] = idx
+
+    # Replace saved best model if tuned version wins
+    if tuned[primary] >= exp["best_score"]:
+        joblib.dump(tuned["best_pipeline"], exp["model_path"])
+        exp["best_model_name"] = tuned["model_name"]
+        exp["best_score"] = tuned[primary]
+
+    save_experiment(exp_id, exp)
+    flash(f"Tuned {model_name}! Best params: {tuned['best_params']}", "success")
+    return redirect(url_for("training.results", exp_id=exp_id))
