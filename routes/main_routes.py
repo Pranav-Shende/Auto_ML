@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template
 from utils.file_utils import load_all_datasets
 from routes.training_routes import load_all_experiments
+from flask import Blueprint, jsonify, render_template
 
 main_bp = Blueprint("main", __name__)
 
@@ -18,5 +19,9 @@ def dashboard():
         "datasets_uploaded": len(datasets),
     }
     return render_template("dashboard.html", stats=stats, active_page="dashboard")
+
+@main_bp.route("/health")
+def health():
+    return jsonify({"status": "ok"}), 200
 
 
