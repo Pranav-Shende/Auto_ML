@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Prediction Lab — AutoML Studio{% endblock %}
+
+{% block content %}
+{% if not exp %}
+    <div class="card stat-card p-5 text-center">
+        <i class="bi bi-lightning-charge text-muted fs-1 mb-3"></i>
+        <h5>No trained model available</h5>
+        <p class="text-muted">Train a model first to run single or batch predictions.</p>
+        <div>
+            <a href="{{ url_for('training.training') }}" class="btn btn-primary">Train Models</a>
+        </div>
+    </div>
+{% else %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Prediction Lab</h2>
+            <p class="text-muted mb-0">
+                Active Model: <strong>{{ exp.best_model_name }}</strong> ·
+                Target: <code>{{ exp.target_col }}</code>
+                ({{ exp.exp_id }})
+            </p>
+        </div>
+        <a href="{{ url_for('prediction.download_model', exp_id=exp.exp_id) }}" class="btn btn-outline-success">
+            <i class="bi bi-download me-1"></i>Download .joblib
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Single Record Prediction -->
+        <div class="col-lg-7">
+            <div class="card stat-card p-4">
+                <h5 class="fw-semibold mb-3">Single Prediction</h5>
+                {% if single_result %}
+                    <div class="alert alert-success d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="small text-muted">Predicted {{ exp.target_col }}</div>
+                            <div class="fs-4 fw-bold">{{ single_result.prediction }}</div>
+                        </div>
+                        {% if single_result.confidence is defined %}
+                            <span class="badge bg-success fs-6">{{ single_result.confidence }}% confidence</span>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <form method="POST">
+                    <input type="hidden" name="action" value="single">
+                    <div class="row g-2">
+                        {% for col in exp.feature_columns %}
+                        <div class="col-md-6">
+                            <label class="form-label small fw-medium mb-1">{{ col }}</label>
+                            <input type="text" name="feat_{{ col }}" class="form-control form-control-sm" placeholder="Enter value">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-3">
+                        <i class="bi bi-play-fill me-1"></i>Predict Single Row
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Batch CSV Prediction -->
+        <div class="col-lg-5">
+            <div class="card stat-card p-4">
+                <h5 class="fw-semibold mb-3">Batch Prediction (CSV)</h5>
+                <p class="text-muted small">
+                    Upload a CSV containing the required feature columns. A new CSV with
+                    <code>predicted_{{ exp.target_col }}</code> will download automatically.
+                </p>
+                {% if batch_error %}
+                    <div class="alert alert-danger small">{{ batch_error }}</div>
+                {% endif %}
+                <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="action" value="batch">
+                    <input type="file" name="batch_file" accept=".csv" class="form-control mb-3" required>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-file-earmark-arrow-down me-1"></i>Run & Download Predictions
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}
