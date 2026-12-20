@@ -89,7 +89,7 @@ def tune_model(
         scoring=scoring,
         cv=cv_folds,
         random_state=42,
-        n_jobs=-1,
+        n_jobs=1,
     )
     search.fit(X_train, y_train)
     train_time = round(time.perf_counter() - start, 2)
