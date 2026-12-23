@@ -154,5 +154,9 @@ def optimize(exp_id: str):
         exp["best_score"] = tuned[primary]
 
     save_experiment(exp_id, exp)
-    flash(f"Tuned {model_name}! Best params: {tuned['best_params']}", "success")
+    clean_params = ", ".join(
+    f"{k.replace('model__', '').replace('_', ' ').title()}: {v}"
+    for k, v in tuned["best_params"].items()
+)
+    flash(f"Tuned {model_name}! Best params — {clean_params}", "success")
     return redirect(url_for("training.results", exp_id=exp_id))

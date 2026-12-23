@@ -13,7 +13,7 @@ class Config:
     INSTANCE_FOLDER = BASE_DIR / "instance"
 
     # Upload constraints
-    MAX_CONTENT_LENGTH = 25 * 1024 * 1024  # 25 MB limit
+    MAX_CONTENT_LENGTH = 100 * 1024 * 1024  # 100 MB
     ALLOWED_EXTENSIONS = {"csv"}
 
     # Ensure required directories exist
