@@ -1,23 +1,66 @@
 {% extends "base.html" %}
-{% block title %}Upload Dataset — AutoML Studio{% endblock %}
-
 {% block content %}
+
 <div class="mb-4">
     <h2 class="fw-bold mb-1">Upload Dataset</h2>
-    <p class="text-muted mb-0">Upload a CSV file (max 25 MB) to inspect data quality and train models.</p>
+    <p class="text-muted mb-0">Upload a CSV file (max 100 MB) to inspect data quality and train models.</p>
 </div>
 
-<div class="card stat-card p-5 text-center" style="max-width: 680px;">
-    <form method="POST" enctype="multipart/form-data">
-        <div class="p-4 border border-2 border-dashed rounded-3 bg-light mb-4" id="drop-zone">
-            <i class="bi bi-file-earmark-spreadsheet text-primary fs-1"></i>
-            <h5 class="mt-3 mb-1">Drag & drop your CSV here</h5>
-            <p class="text-muted small mb-3">or click below to browse files</p>
-            <input type="file" name="dataset_file" id="dataset_file" accept=".csv" class="form-control mx-auto" style="max-width: 340px;" required>
+<div class="row g-4">
+    <!-- Left Column: Upload Box -->
+    <div class="col-lg-7">
+        <div class="card stat-card p-4 h-100 d-flex flex-column justify-content-center">
+            <form method="POST" enctype="multipart/form-data" data-loading="upload">
+                <div class="border border-secondary border-dashed rounded-3 p-5 text-center mb-4" style="background-color: #1f2937;">
+                    <i class="bi bi-file-earmark-spreadsheet text-primary fs-1 mb-3 d-block"></i>
+                    <h5 class="fw-semibold mb-1">Drag &amp; drop your CSV here</h5>
+                    <p class="text-muted small mb-3">or click below to browse files</p>
+                    <input type="file" name="file" accept=".csv" class="form-control w-75 mx-auto" required>
+                </div>
+                <div class="text-center">
+                    <button type="submit" class="btn btn-primary px-4 py-2">
+                        <i class="bi bi-cloud-arrow-up me-2"></i>Upload &amp; Inspect
+                    </button>
+                </div>
+            </form>
         </div>
-        <button type="submit" class="btn btn-primary px-4">
-            <i class="bi bi-cloud-upload me-2"></i>Upload & Inspect
-        </button>
-    </form>
+    </div>
+
+    <!-- Right Column: Guidelines & Tips -->
+    <div class="col-lg-5">
+        <div class="card stat-card p-4 h-100">
+            <h6 class="fw-semibold mb-3 text-white">
+                <i class="bi bi-info-circle text-primary me-2"></i>Dataset Requirements
+            </h6>
+            <ul class="list-unstyled small text-muted mb-4">
+                <li class="mb-2 d-flex align-items-start gap-2">
+                    <i class="bi bi-check-circle text-success mt-1"></i>
+                    <span><strong class="text-light">Format:</strong> Standard comma-separated CSV file (<code>.csv</code>) with a header row.</span>
+                </li>
+                <li class="mb-2 d-flex align-items-start gap-2">
+                    <i class="bi bi-check-circle text-success mt-1"></i>
+                    <span><strong class="text-light">Max Size:</strong> Up to <strong>100 MB</strong> per file.</span>
+                </li>
+                <li class="mb-2 d-flex align-items-start gap-2">
+                    <i class="bi bi-check-circle text-success mt-1"></i>
+                    <span><strong class="text-light">Target Column:</strong> Include at least one column you want to predict (numeric for regression, categorical for classification).</span>
+                </li>
+                <li class="mb-2 d-flex align-items-start gap-2">
+                    <i class="bi bi-check-circle text-success mt-1"></i>
+                    <span><strong class="text-light">Missing Values:</strong> Handled automatically via median / most-frequent imputation during training.</span>
+                </li>
+            </ul>
+
+            <hr class="border-secondary my-3">
+
+            <h6 class="fw-semibold mb-2 text-white">
+                <i class="bi bi-lightning-charge text-warning me-2"></i>What Happens Next
+            </h6>
+            <p class="small text-muted mb-0">
+                After uploading, AutoML Studio profiles your data, calculates a <strong>Health Score</strong>, flags outliers or ID columns, and prepares leak-free pipelines for training.
+            </p>
+        </div>
+    </div>
 </div>
+
 {% endblock %}

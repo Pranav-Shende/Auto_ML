@@ -103,7 +103,7 @@
                             <td>{{ row.mae }}</td>
                             <td>{{ row.rmse }}</td>
                         {% endif %}
-                        <td class="text-muted">{{ row.train_time }}s</td>
+                        <td {% if row.rank != 1 %}class="text-muted"{% endif %}>{{ row.train_time }}s</td>
                     </tr>
                     {% endfor %}
                 </tbody>
