@@ -163,6 +163,131 @@
         </div>
     </div>
 
+<div class="row g-4 mb-4">
+    <!-- Column Type Breakdown -->
+    <div class="col-lg-4">
+        <div class="card stat-card p-4 h-100">
+            <h6 class="fw-semibold mb-3">Column Types</h6>
+            <div style="position: relative; height: 240px;">
+                <canvas id="dtypeChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Missing Values -->
+    <div class="col-lg-8">
+        <div class="card stat-card p-4 h-100">
+            <h6 class="fw-semibold mb-3">Missing Values (Top Columns)</h6>
+            {% if eda_charts.missing.labels %}
+                <div style="position: relative; height: 240px;">
+                    <canvas id="missingChart"></canvas>
+                </div>
+            {% else %}
+                <div class="d-flex align-items-center justify-content-center h-100 text-success">
+                    <i class="bi bi-check-circle me-2"></i>No missing values detected in this dataset.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Numeric Feature Distribution -->
+{% if eda_charts.distributions %}
+<div class="card stat-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h6 class="fw-semibold mb-0">Feature Distribution</h6>
+        <select id="distColumnSelect" class="form-select form-select-sm w-auto">
+            {% for col in eda_charts.distributions.keys() %}
+                <option value="{{ col }}">{{ col }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div style="position: relative; height: 260px;">
+        <canvas id="distChart"></canvas>
+    </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    const edaData = JSON.parse('{{ eda_charts | tojson | safe }}');
+    Chart.defaults.color = "#9ca3af";
+    Chart.defaults.borderColor = "rgba(255, 255, 255, 0.08)";
+
+    // 1. Column Types Doughnut
+    new Chart(document.getElementById("dtypeChart"), {
+        type: "doughnut",
+        data: {
+            labels: edaData.dtypes.labels,
+            datasets: [{
+                data: edaData.dtypes.counts,
+                backgroundColor: ["#2563eb", "#10b981", "#6b7280"],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom" } }
+        }
+    });
+
+    // 2. Missing Values Bar Chart
+    if (edaData.missing.labels.length > 0) {
+        new Chart(document.getElementById("missingChart"), {
+            type: "bar",
+            data: {
+                labels: edaData.missing.labels,
+                datasets: [{
+                    label: "Missing Rows",
+                    data: edaData.missing.counts,
+                    backgroundColor: "#ef4444",
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
+
+    // 3. Switchable Numeric Distribution Histogram
+    const distKeys = Object.keys(edaData.distributions);
+    if (distKeys.length > 0) {
+        const distCtx = document.getElementById("distChart");
+        const firstCol = distKeys[0];
+        const distChart = new Chart(distCtx, {
+            type: "bar",
+            data: {
+                labels: edaData.distributions[firstCol].labels,
+                datasets: [{
+                    label: firstCol,
+                    data: edaData.distributions[firstCol].counts,
+                    backgroundColor: "#2563eb",
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        document.getElementById("distColumnSelect").addEventListener("change", (e) => {
+            const col = e.target.value;
+            distChart.data.labels = edaData.distributions[col].labels;
+            distChart.data.datasets[0].label = col;
+            distChart.data.datasets[0].data = edaData.distributions[col].counts;
+            distChart.update();
+        });
+    }
+</script>    
+
     <!-- Sample Rows -->
     <div class="card stat-card p-4">
         <h5 class="fw-semibold mb-3">Sample Records (First 15 Rows)</h5>

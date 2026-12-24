@@ -1,6 +1,6 @@
 import pandas as pd
 from pathlib import Path
-from ml_engine.data_analyzer import analyze_dataset
+from ml_engine.data_analyzer import analyze_dataset,build_eda_charts
 from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from utils.file_utils import (
     build_metadata,
@@ -72,6 +72,7 @@ def dataset_overview(dataset_id: str):
     preview_rows = df.head(15).to_dict(orient="records")
     columns = df.columns.tolist()
     analysis = analyze_dataset(df)
+    eda_charts = build_eda_charts(df)
 
     return render_template(
         "dataset_overview.html",
@@ -79,9 +80,11 @@ def dataset_overview(dataset_id: str):
         columns=columns,
         preview_rows=preview_rows,
         analysis=analysis,
+        eda_charts=eda_charts,
         active_page="dataset",
     )
 
+    
 
 @upload_bp.route("/datasets")
 def dataset_library():

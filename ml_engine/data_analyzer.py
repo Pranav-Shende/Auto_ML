@@ -139,3 +139,43 @@ def analyze_dataset(df: pd.DataFrame) -> dict:
         "columns_report": columns_report,
         "warnings": warnings,
     }
+
+
+def build_eda_charts(df: pd.DataFrame) -> dict:
+    """Prepare lightweight, JSON-serializable payloads for Chart.js."""
+    # 1. Missing Values per column (top 12 columns with missing data)
+    missing = df.isna().sum()
+    missing = missing[missing > 0].sort_values(ascending=False).head(12)
+    missing_chart = {
+        "labels": missing.index.tolist(),
+        "counts": missing.astype(int).tolist(),
+        "pcts": (missing / max(len(df), 1) * 100).round(1).tolist(),
+    }
+
+    # 2. Data Type breakdown
+    numeric_cols = df.select_dtypes(include=[np.number]).columns.tolist()
+    cat_cols = df.select_dtypes(include=["object", "category", "bool"]).columns.tolist()
+    other_cols = [c for c in df.columns if c not in numeric_cols and c not in cat_cols]
+    dtype_chart = {
+        "labels": ["Numeric", "Categorical / Bool", "Other"],
+        "counts": [len(numeric_cols), len(cat_cols), len(other_cols)],
+    }
+
+    # 3. Numeric Distributions (first 6 numeric columns, 10-bin histograms)
+    distributions = {}
+    for col in numeric_cols[:6]:
+        series = df[col].dropna()
+        if series.empty:
+            continue
+        counts, bin_edges = np.histogram(series, bins=10)
+        labels = [f"{bin_edges[i]:.1f}–{bin_edges[i+1]:.1f}" for i in range(len(counts))]
+        distributions[col] = {
+            "labels": labels,
+            "counts": counts.astype(int).tolist(),
+        }
+
+    return {
+        "missing": missing_chart,
+        "dtypes": dtype_chart,
+        "distributions": distributions,
+    }
