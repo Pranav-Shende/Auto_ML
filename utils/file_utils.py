@@ -49,3 +49,14 @@ def build_metadata(dataset_id: str, original_filename: str, filepath: str, rows:
         "size_mb": size_mb,
         "uploaded_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
+
+def delete_dataset_metadata(dataset_id: str) -> bool:
+    datasets = load_all_datasets()
+    metadata = datasets.pop(dataset_id, None)
+    if not metadata:
+        return False
+
+    Path(metadata["filepath"]).unlink(missing_ok=True)
+    with open(_metadata_path(), "w", encoding="utf-8") as f:
+        json.dump(datasets, f, indent=2)
+    return True

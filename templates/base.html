@@ -117,6 +117,13 @@
                         <i class="bi bi-cloud-upload"></i> Upload Dataset
                     </a>
                 </li>
+
+                <li class="nav-item">
+                    <a class="nav-link {% if active_page == 'datasets' %}active{% endif %}"
+                    href="{{ url_for('upload.dataset_library') }}">
+                        <i class="bi bi-collection me-2"></i>Datasets
+                    </a>
+                </li>
                 <li class="nav-item">
                     <a class="nav-link {% if active_page == 'dataset' %}active{% endif %}" href="{{ url_for('upload.dataset_index') }}">
                         <i class="bi bi-table"></i> Dataset Overview

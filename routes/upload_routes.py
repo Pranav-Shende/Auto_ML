@@ -8,6 +8,7 @@ from utils.file_utils import (
     load_all_datasets,
     save_dataset_metadata,
     save_uploaded_csv,
+    delete_dataset_metadata,
 )
 from utils.validation import allowed_file, validate_and_load_csv
 
@@ -66,29 +67,6 @@ def dataset_overview(dataset_id: str):
         flash("Dataset not found.", "warning")
         return redirect(url_for("upload.upload"))
 
-    # df = pd.read_csv(Path(metadata["filepath"]))
-    # preview_rows = df.head(15).to_dict(orient="records")
-    # columns = df.columns.tolist()
-
-    # schema_info = [
-    #     {
-    #         "name": col,
-    #         "dtype": str(df[col].dtype),
-    #         "missing": int(df[col].isna().sum()),
-    #         "missing_pct": round(df[col].isna().mean() * 100, 1),
-    #         "unique": int(df[col].nunique(dropna=True)),
-    #     }
-    #     for col in columns
-    # ]
-
-    # return render_template(
-    #     "dataset_overview.html",
-    #     metadata=metadata,
-    #     columns=columns,
-    #     preview_rows=preview_rows,
-    #     schema_info=schema_info,
-    #     active_page="dataset",
-    # )
 
     df = pd.read_csv(Path(metadata["filepath"]))
     preview_rows = df.head(15).to_dict(orient="records")
@@ -103,3 +81,27 @@ def dataset_overview(dataset_id: str):
         analysis=analysis,
         active_page="dataset",
     )
+
+
+@upload_bp.route("/datasets")
+def dataset_library():
+    datasets = load_all_datasets()
+    # Reverse so the newest uploads appear at the top
+    dataset_list = list(reversed(list(datasets.values())))
+    return render_template(
+        "datasets.html",
+        datasets=dataset_list,
+        active_page="datasets",
+    )
+
+
+@upload_bp.route("/datasets/<dataset_id>/delete", methods=["POST"])
+def delete_dataset(dataset_id: str):
+    metadata = get_dataset_metadata(dataset_id)
+    if not metadata:
+        flash("Dataset not found.", "warning")
+        return redirect(url_for("upload.dataset_library"))
+
+    delete_dataset_metadata(dataset_id)
+    flash(f"Deleted '{metadata['filename']}'.", "info")
+    return redirect(url_for("upload.dataset_library"))
