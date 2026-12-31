@@ -10,6 +10,7 @@ from utils.file_utils import get_dataset_metadata, load_all_datasets
 from ml_engine.task_detector import detect_task
 from ml_engine.trainer import train_and_compare
 from ml_engine.optimizer import tune_model, PARAM_GRIDS
+from flask import send_file
 
 training_bp = Blueprint("training", __name__)
 
@@ -50,7 +51,7 @@ def training():
     columns = df.columns.tolist()
 
     if request.method == "POST":
-        target_col = request.form.get("target_col")
+        target_col = request.form.get("target_column")
         mode = request.form.get("mode", "standard")
         task_override = request.form.get("task_override", "auto")
 
@@ -71,6 +72,18 @@ def training():
         model_path = current_app.config["SAVED_MODELS_FOLDER"] / f"{exp_id}.joblib"
         joblib.dump(output["best_pipeline"], model_path)
 
+        # Save standalone Top-3 HTML report
+        reports_dir = current_app.config["INSTANCE_FOLDER"] / "reports"
+        reports_dir.mkdir(parents=True, exist_ok=True)
+        report_path = reports_dir / f"{exp_id}.html"
+        report_html = render_template(
+            "report_top3.html",
+            dataset_name=metadata["filename"],
+            target_col=target_col,
+            report_models=output["report_models"],
+        )
+        report_path.write_text(report_html, encoding="utf-8")
+
         exp_record = {
             "exp_id": exp_id,
             "dataset_id": dataset_id,
@@ -86,6 +99,7 @@ def training():
             "model_path": str(model_path),
             "leaderboard": output["leaderboard"],
             "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "report_path": str(report_path),
         }
         save_experiment(exp_id, exp_record)
         flash(f"Completed {len(output['leaderboard'])} models! Best: {output['best_model_name']}.", "success")
@@ -160,3 +174,27 @@ def optimize(exp_id: str):
 )
     flash(f"Tuned {model_name}! Best params — {clean_params}", "success")
     return redirect(url_for("training.results", exp_id=exp_id))
+
+
+
+@training_bp.route("/report/<exp_id>")
+def report_view(exp_id: str):
+    exp = load_all_experiments().get(exp_id)
+    if not exp or not exp.get("report_path") or not Path(exp["report_path"]).exists():
+        flash("Report not found for this experiment. Try running a new training job.", "warning")
+        return redirect(url_for("training.results", exp_id=exp_id))
+    return send_file(Path(exp["report_path"]), mimetype="text/html")
+
+
+@training_bp.route("/report/<exp_id>/download")
+def report_download(exp_id: str):
+    exp = load_all_experiments().get(exp_id)
+    if not exp or not exp.get("report_path") or not Path(exp["report_path"]).exists():
+        flash("Report not found for this experiment.", "warning")
+        return redirect(url_for("training.results", exp_id=exp_id))
+    return send_file(
+        Path(exp["report_path"]),
+        mimetype="text/html",
+        as_attachment=True,
+        download_name=f"AutoML_Top3_Report_{exp_id}.html",
+    )

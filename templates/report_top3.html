@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Top-3 Models Report — AutoML Studio</title>
+    <style>
+        body {
+            background-color: #0b0f19;
+            color: #f9fafb;
+            font-family: system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 32px;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #1f2937;
+            padding-bottom: 16px;
+            margin-bottom: 28px;
+        }
+        .btn {
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            text-decoration: none;
+        }
+        .card {
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .badge {
+            display: inline-block;
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        .metrics {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin: 16px 0;
+        }
+        .metric-box {
+            background: #1f2937;
+            padding: 10px 16px;
+            border-radius: 6px;
+            min-width: 120px;
+        }
+        .metric-label { font-size: 11px; color: #9ca3af; text-transform: uppercase; }
+        .metric-val { font-size: 18px; font-weight: 700; margin-top: 2px; }
+        .plots {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .plots img {
+            width: 100%;
+            border-radius: 6px;
+            border: 1px solid #1f2937;
+        }
+        @media print {
+            .no-print { display: none; }
+            body { background: #0b0f19; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1 style="margin: 0;">AutoML Studio — Top-3 Models Report</h1>
+            <p style="margin: 6px 0 0; color: #9ca3af;">Dataset: {{ dataset_name }} | Target: {{ target_col }}</p>
+        </div>
+        <button class="btn no-print" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+
+    {% for m in report_models %}
+    <div class="card">
+        <h2 style="margin-top: 0;">
+            #{{ m.rank }} {{ m.name }}
+            {% if m.rank == 1 %}<span class="badge">Best Model</span>{% endif %}
+        </h2>
+
+        <div class="metrics">
+            {% for key, val in m.metrics.items() %}
+            <div class="metric-box">
+                <div class="metric-label">{{ key }}</div>
+                <div class="metric-val">{{ val }}</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="plots">
+            {% if m.confusion_matrix %}
+                <img src="data:image/png;base64,{{ m.confusion_matrix }}" alt="Confusion Matrix">
+            {% endif %}
+            {% if m.roc_curve %}
+                <img src="data:image/png;base64,{{ m.roc_curve }}" alt="ROC Curve">
+            {% endif %}
+            {% if m.feature_importance %}
+                <img src="data:image/png;base64,{{ m.feature_importance }}" alt="Feature Importance">
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</body>
+</html>
